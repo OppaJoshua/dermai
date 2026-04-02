@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Brain, Eye, EyeOff, User, ShieldCheck } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, User, ShieldCheck } from "lucide-react";
 import { motion } from "framer-motion";
 
 const DEMO_CREDENTIALS = [
@@ -12,6 +12,16 @@ const DEMO_CREDENTIALS = [
     icon: User,
     color: "bg-rose-50 border-rose-200 text-rose-700",
     btnColor: "bg-rose-100 hover:bg-rose-200 text-rose-700",
+  },
+  {
+    role: "Clinic",
+    email: "clinic@dermai.ph",
+    password: "clinic1234",
+    route: "/clinic",
+    clinicName: "SkinMD Dermatology Center",
+    icon: ShieldCheck,
+    color: "bg-emerald-50 border-emerald-200 text-emerald-700",
+    btnColor: "bg-emerald-100 hover:bg-emerald-200 text-emerald-700",
   },
   {
     role: "Admin",
@@ -30,17 +40,59 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    type PatientAccount = {
+      fullName: string;
+      email: string;
+      password: string;
+      role: "user";
+      createdAt: string;
+    };
+
+    let patientAccounts: PatientAccount[] = [];
+    try {
+      const raw = localStorage.getItem("dermai_patient_accounts");
+      patientAccounts = raw ? (JSON.parse(raw) as PatientAccount[]) : [];
+    } catch {
+      patientAccounts = [];
+    }
+
+    const patientMatch = patientAccounts.find(
+      (acc) => acc.email === normalizedEmail && acc.password === password
+    );
+
+    if (patientMatch) {
+      localStorage.setItem("dermai_auth", "true");
+      localStorage.setItem("dermai_role", "user");
+      localStorage.removeItem("dermai_clinic_name");
+      const redirectTo = (location.state as { from?: string } | null)?.from;
+      navigate(redirectTo || "/dashboard", { replace: true });
+      return;
+    }
+
     const match = DEMO_CREDENTIALS.find(
-      (c) => c.email === email.trim() && c.password === password
+      (c) => c.email === normalizedEmail && c.password === password
     );
     if (match) {
-      navigate(match.route);
+      localStorage.setItem("dermai_auth", "true");
+      localStorage.setItem("dermai_role", match.role.toLowerCase());
+      if (match.role === "Clinic" && match.clinicName) {
+        localStorage.setItem("dermai_clinic_name", match.clinicName);
+      } else {
+        localStorage.removeItem("dermai_clinic_name");
+      }
+
+      const redirectTo = (location.state as { from?: string } | null)?.from;
+      navigate(redirectTo || match.route, { replace: true });
     } else {
-      setError("Invalid email or password. Use the demo credentials below.");
+      setError("Invalid email or password. Use your registered account or the demo credentials below.");
     }
   };
 
@@ -61,13 +113,12 @@ export default function LoginPage() {
         className="w-full max-w-md bg-white rounded-[24px] shadow-2xl p-8 relative"
       >
         {/* Logo */}
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <div className="w-10 h-10 rounded-full bg-magenta-500 flex items-center justify-center">
-            <Brain className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-2xl font-display font-bold text-magenta-900">
-            Derm<span className="text-magenta-500">AI</span>
-          </span>
+        <div className="flex items-center justify-center mb-6">
+          <img
+            src="/images/logo.png"
+            alt="DERMAI logo"
+            className="h-12 w-auto object-contain"
+          />
         </div>
 
         <h1 className="text-2xl font-display font-bold text-magenta-900 text-center mb-1">

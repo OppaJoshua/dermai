@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Brain, Menu, X, ChevronDown } from "lucide-react";
+import { Menu, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
@@ -20,7 +20,7 @@ export default function Navbar() {
   return (
     <nav
       className={cn(
-        "w-full z-50",
+        "relative w-full z-50",
         isHome
           ? "bg-[#A0195A]"
           : "bg-white border-b border-magenta-100/50 shadow-sm"
@@ -32,11 +32,15 @@ export default function Navbar() {
           <Link to="/" className="flex items-center gap-2">
             <div
               className={cn(
-                "w-9 h-9 rounded-full flex items-center justify-center",
+                "w-9 h-9 rounded-full flex items-center justify-center overflow-hidden",
                 isHome ? "bg-white/20" : "bg-magenta-500"
               )}
             >
-              <Brain className="w-5 h-5 text-white" />
+              <img
+                src="/images/Derma Logo (1).png"
+                alt="DERMAI logo"
+                className="w-full h-full object-cover"
+              />
             </div>
             <span
               className={cn(
@@ -88,7 +92,7 @@ export default function Navbar() {
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
               {clinicDropdown && (
-                <div className="absolute top-full mt-1 right-0 bg-white rounded-2xl shadow-lg border border-magenta-100 py-2 min-w-[180px]">
+                <div className="absolute top-full mt-1 right-0 z-[60] bg-white rounded-2xl shadow-lg border border-magenta-100 py-2 min-w-[180px]">
                   <Link
                     to="/for-clinics"
                     onClick={() => setClinicDropdown(false)}

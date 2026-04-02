@@ -1,15 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Camera,
-  Upload,
   Image,
   CheckCircle2,
   AlertTriangle,
   AlertCircle,
   Phone,
-  ThumbsUp,
-  ThumbsDown,
   ChevronDown,
   ChevronUp,
   Sun,
@@ -29,15 +26,32 @@ const steps = [
 ];
 
 const bodyLocations = ["Face", "Neck/Chest", "Back", "Arms/Legs", "Feet", "Scalp", "Groin/Armpits"];
-const itchLevels = ["Very Itchy", "Slightly Itchy", "Not Itchy"];
+const symptomPatterns = [
+  "Scaly/lighter or darker patches",
+  "Pimples/blackheads/whiteheads",
+  "Red itchy rash or inflamed skin",
+  "Brown/dark facial patches",
+  "Sores with yellow crust or pus",
+  "Numb patch/wound not healing",
+];
+const impactLevels = [
+  "Not painful and not spreading",
+  "Painful or spreading",
+  "With fever, open wound, or numbness",
+];
 const durations = ["Less than 1 week", "1-4 weeks", "1+ month"];
 const householdOptions = ["Yes", "No", "Not Sure"];
 
 export default function ScanSkinPage() {
+  const navigate = useNavigate();
+  const isAuthenticated =
+    typeof window !== "undefined" && localStorage.getItem("dermai_auth") === "true";
+
   const [currentStep, setCurrentStep] = useState(1);
   const [answers, setAnswers] = useState({
     bodyLocation: "",
-    itchLevel: "",
+    symptomPattern: "",
+    impactLevel: "",
     duration: "",
     household: "",
   });
@@ -45,9 +59,26 @@ export default function ScanSkinPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [expandedSection, setExpandedSection] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const canProceedStep1 =
-    answers.bodyLocation && answers.itchLevel && answers.duration && answers.household;
+    answers.bodyLocation &&
+    answers.symptomPattern &&
+    answers.impactLevel &&
+    answers.duration &&
+    answers.household;
+
+  const guardAction = (action: () => void) => {
+    if (!isAuthenticated) {
+      setShowLoginModal(true);
+      return;
+    }
+    action();
+  };
+
+  const setAnswerWithGuard = (key: keyof typeof answers, value: string) => {
+    guardAction(() => setAnswers((a) => ({ ...a, [key]: value })));
+  };
 
   const handleAnalyze = () => {
     setIsAnalyzing(true);
@@ -74,6 +105,11 @@ export default function ScanSkinPage() {
           <p className="text-magenta-700/60 text-sm">
             Get an AI-powered preliminary assessment of your skin condition
           </p>
+          {!isAuthenticated && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-4 py-2 mt-3 inline-block">
+              Login required before answering questions, uploading photos, or analyzing.
+            </p>
+          )}
         </div>
 
         {/* Step Indicator */}
@@ -132,6 +168,17 @@ export default function ScanSkinPage() {
                 Pre-Analysis Questionnaire
               </h2>
 
+              <div className="mb-6 bg-magenta-50 rounded-xl p-4 border border-magenta-100">
+                <p className="text-xs font-semibold text-magenta-900 mb-2">
+                  AI Target Conditions Covered
+                </p>
+                <p className="text-xs text-magenta-700 leading-relaxed">
+                  Fungal (Tinea Versicolor, Tinea Corporis, Tinea Pedis), Acne Vulgaris, Inflammatory
+                  (Prickly Heat, Contact Dermatitis, Atopic Dermatitis), Pigmentation (Melasma), and
+                  Bacterial/Mycobacterial (Impetigo, Leprosy-sign alerts with confidential DOH/CHO referral).
+                </p>
+              </div>
+
               {/* Q1 */}
               <div className="mb-6">
                 <label className="block text-sm font-semibold text-magenta-900 mb-3">
@@ -141,7 +188,7 @@ export default function ScanSkinPage() {
                   {bodyLocations.map((loc) => (
                     <button
                       key={loc}
-                      onClick={() => setAnswers((a) => ({ ...a, bodyLocation: loc }))}
+                      onClick={() => setAnswerWithGuard("bodyLocation", loc)}
                       className={cn(
                         "px-4 py-2 rounded-full text-sm font-medium transition-all active:scale-[0.96]",
                         answers.bodyLocation === loc
@@ -158,16 +205,39 @@ export default function ScanSkinPage() {
               {/* Q2 */}
               <div className="mb-6">
                 <label className="block text-sm font-semibold text-magenta-900 mb-3">
-                  Is it itchy?
+                  Which symptom pattern is closest?
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {itchLevels.map((level) => (
+                  {symptomPatterns.map((pattern) => (
                     <button
-                      key={level}
-                      onClick={() => setAnswers((a) => ({ ...a, itchLevel: level }))}
+                      key={pattern}
+                      onClick={() => setAnswerWithGuard("symptomPattern", pattern)}
                       className={cn(
                         "px-4 py-2 rounded-full text-sm font-medium transition-all active:scale-[0.96]",
-                        answers.itchLevel === level
+                        answers.symptomPattern === pattern
+                          ? "bg-magenta-500 text-white shadow-md shadow-magenta-500/20"
+                          : "bg-magenta-50 text-magenta-700 hover:bg-magenta-100"
+                      )}
+                    >
+                      {pattern}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Q3 */}
+              <div className="mb-6">
+                <label className="block text-sm font-semibold text-magenta-900 mb-3">
+                  Which best describes your condition right now?
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {impactLevels.map((level) => (
+                    <button
+                      key={level}
+                      onClick={() => setAnswerWithGuard("impactLevel", level)}
+                      className={cn(
+                        "px-4 py-2 rounded-full text-sm font-medium transition-all active:scale-[0.96]",
+                        answers.impactLevel === level
                           ? "bg-magenta-500 text-white shadow-md shadow-magenta-500/20"
                           : "bg-magenta-50 text-magenta-700 hover:bg-magenta-100"
                       )}
@@ -178,7 +248,7 @@ export default function ScanSkinPage() {
                 </div>
               </div>
 
-              {/* Q3 */}
+              {/* Q4 */}
               <div className="mb-6">
                 <label className="block text-sm font-semibold text-magenta-900 mb-3">
                   How long have you had it?
@@ -187,7 +257,7 @@ export default function ScanSkinPage() {
                   {durations.map((dur) => (
                     <button
                       key={dur}
-                      onClick={() => setAnswers((a) => ({ ...a, duration: dur }))}
+                      onClick={() => setAnswerWithGuard("duration", dur)}
                       className={cn(
                         "px-4 py-2 rounded-full text-sm font-medium transition-all active:scale-[0.96]",
                         answers.duration === dur
@@ -201,7 +271,7 @@ export default function ScanSkinPage() {
                 </div>
               </div>
 
-              {/* Q4 */}
+              {/* Q5 */}
               <div className="mb-8">
                 <label className="block text-sm font-semibold text-magenta-900 mb-3">
                   Does anyone at home have it?
@@ -210,7 +280,7 @@ export default function ScanSkinPage() {
                   {householdOptions.map((opt) => (
                     <button
                       key={opt}
-                      onClick={() => setAnswers((a) => ({ ...a, household: opt }))}
+                      onClick={() => setAnswerWithGuard("household", opt)}
                       className={cn(
                         "px-4 py-2 rounded-full text-sm font-medium transition-all active:scale-[0.96]",
                         answers.household === opt
@@ -225,16 +295,16 @@ export default function ScanSkinPage() {
               </div>
 
               <button
-                disabled={!canProceedStep1}
-                onClick={() => setCurrentStep(2)}
+                disabled={isAuthenticated ? !canProceedStep1 : false}
+                onClick={() => guardAction(() => setCurrentStep(2))}
                 className={cn(
                   "w-full py-3.5 rounded-full font-semibold text-sm transition-all active:scale-[0.96]",
-                  canProceedStep1
+                  isAuthenticated && canProceedStep1
                     ? "bg-magenta-500 text-white hover:bg-magenta-600 shadow-lg shadow-magenta-500/20"
                     : "bg-magenta-100 text-magenta-300 cursor-not-allowed"
                 )}
               >
-                Next: Upload Photo
+                {isAuthenticated ? "Next: Upload Photo" : "Login to Continue"}
               </button>
             </motion.div>
           )}
@@ -262,7 +332,7 @@ export default function ScanSkinPage() {
               {/* Upload Zone */}
               {!uploadedImage ? (
                 <div
-                  onClick={handleFileUpload}
+                  onClick={() => guardAction(handleFileUpload)}
                   className="border-2 border-dashed border-magenta-200 rounded-2xl p-12 text-center cursor-pointer hover:border-magenta-400 hover:bg-magenta-50/50 transition-colors mb-6"
                 >
                   <Camera className="w-12 h-12 text-magenta-300 mx-auto mb-4" />
@@ -291,14 +361,14 @@ export default function ScanSkinPage() {
 
               <div className="flex gap-3 mb-6">
                 <button
-                  onClick={handleFileUpload}
+                  onClick={() => guardAction(handleFileUpload)}
                   className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-magenta-200 text-magenta-700 text-sm font-medium hover:bg-magenta-50 transition-colors"
                 >
                   <Image className="w-4 h-4" />
                   Upload from Gallery
                 </button>
                 <button
-                  onClick={handleFileUpload}
+                  onClick={() => guardAction(handleFileUpload)}
                   className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-magenta-200 text-magenta-700 text-sm font-medium hover:bg-magenta-50 transition-colors"
                 >
                   <Camera className="w-4 h-4" />
@@ -323,19 +393,22 @@ export default function ScanSkinPage() {
                     </li>
                   ))}
                 </ul>
+                <p className="text-xs text-magenta-600 mt-3 leading-relaxed">
+                  Before AI analysis, the system automatically checks photo quality and confirms if human skin is detected. If validation fails, you will be asked to retake the photo.
+                </p>
               </div>
 
               <button
-                disabled={!uploadedImage}
-                onClick={handleAnalyze}
+                disabled={isAuthenticated ? !uploadedImage : false}
+                onClick={() => guardAction(handleAnalyze)}
                 className={cn(
                   "w-full py-3.5 rounded-full font-semibold text-sm transition-all active:scale-[0.96]",
-                  uploadedImage
+                  isAuthenticated && uploadedImage
                     ? "bg-magenta-500 text-white hover:bg-magenta-600 shadow-lg shadow-magenta-500/20"
                     : "bg-magenta-100 text-magenta-300 cursor-not-allowed"
                 )}
               >
-                Analyze Skin Condition
+                {isAuthenticated ? "Analyze Skin Condition" : "Login to Analyze"}
               </button>
             </motion.div>
           )}
@@ -420,13 +493,13 @@ export default function ScanSkinPage() {
                   <p className="text-sm font-semibold text-magenta-900 mb-3">Reference Images</p>
                   <div className="grid grid-cols-3 gap-3">
                     {[
-                      { label: "Mild", color: "bg-green-500" },
-                      { label: "Moderate", color: "bg-amber-500" },
-                      { label: "Severe", color: "bg-red-500" },
+                      { label: "Mild", color: "bg-green-500", url: "https://images.squarespace-cdn.com/content/v1/5d5c5e8b67a2b90001e8d5d7/1566305555186-0JI7UE2ECQQZCJW3K5Q3/tinea-versicolor-mild.jpg" },
+                      { label: "Moderate", color: "bg-amber-500", url: "https://images.squarespace-cdn.com/content/v1/5d5c5e8b67a2b90001e8d5d7/1566305572190-DJ8KBF0QJYKL7J6P2M9Z/tinea-versicolor-moderate.jpg" },
+                      { label: "Severe", color: "bg-red-500", url: "https://images.squarespace-cdn.com/content/v1/5d5c5e8b67a2b90001e8d5d7/1566305592205-KL9NM8Z2Y3A1B4C5D6E7/tinea-versicolor-severe.jpg" },
                     ].map((item, i) => (
                       <div key={i} className="relative rounded-xl overflow-hidden">
                         <img
-                          src={`https://images.unsplash.com/photo-1559757175-0eb30cd8c063?w=200&q=60`}
+                          src={item.url}
                           alt={item.label}
                           className="w-full h-24 object-cover"
                         />
@@ -509,20 +582,7 @@ export default function ScanSkinPage() {
                   </div>
                 </div>
 
-                {/* Feedback */}
-                <div className="flex items-center justify-between bg-magenta-50 rounded-xl p-4">
-                  <span className="text-sm font-medium text-magenta-900">
-                    Was this analysis accurate?
-                  </span>
-                  <div className="flex gap-2">
-                    <button className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-green-600 text-sm font-medium hover:bg-green-50 transition-colors border border-green-200">
-                      <ThumbsUp className="w-4 h-4" /> Yes
-                    </button>
-                    <button className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-red-500 text-sm font-medium hover:bg-red-50 transition-colors border border-red-200">
-                      <ThumbsDown className="w-4 h-4" /> No
-                    </button>
-                  </div>
-                </div>
+
               </div>
 
               {/* Recommended Clinics */}
@@ -573,7 +633,13 @@ export default function ScanSkinPage() {
                     setCurrentStep(1);
                     setShowResult(false);
                     setUploadedImage(null);
-                    setAnswers({ bodyLocation: "", itchLevel: "", duration: "", household: "" });
+                    setAnswers({
+                      bodyLocation: "",
+                      symptomPattern: "",
+                      impactLevel: "",
+                      duration: "",
+                      household: "",
+                    });
                   }}
                   className="flex-1 py-3.5 rounded-full font-semibold text-sm border-2 border-magenta-500 text-magenta-500 hover:bg-magenta-50 transition-colors active:scale-[0.96]"
                 >
@@ -641,6 +707,46 @@ export default function ScanSkinPage() {
             </div>
           </div>
         )}
+
+        <AnimatePresence>
+          {showLoginModal && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center px-4"
+            >
+              <motion.div
+                initial={{ y: 20, opacity: 0, scale: 0.98 }}
+                animate={{ y: 0, opacity: 1, scale: 1 }}
+                exit={{ y: 12, opacity: 0, scale: 0.98 }}
+                className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6"
+              >
+                <h3 className="text-lg font-display font-bold text-magenta-900 mb-2">
+                  Login Required
+                </h3>
+                <p className="text-sm text-magenta-700 mb-5">
+                  You can view this page, but login is required to answer the questionnaire,
+                  upload a photo, and run AI analysis.
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowLoginModal(false)}
+                    className="flex-1 py-2.5 rounded-full border border-magenta-200 text-magenta-700 text-sm font-semibold hover:bg-magenta-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => navigate("/login", { state: { from: "/scan" } })}
+                    className="flex-1 py-2.5 rounded-full bg-magenta-500 text-white text-sm font-semibold hover:bg-magenta-600"
+                  >
+                    Go to Login
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

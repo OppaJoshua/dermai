@@ -20,7 +20,21 @@ import {
   Phone,
   ArrowUpRight,
   ArrowDownRight,
+  ChevronDown,
+  MapPin,
+  TrendingUp,
+  Activity,
+  BarChart3,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import CebuSkinConditionMap from "./CebuSkinConditionMap";
+
+const dashboardFeatures = [
+  { id: "overview", label: "Overview", icon: TrendingUp },
+  { id: "analytics", label: "Analytics & Charts", icon: BarChart3 },
+  { id: "activity", label: "Activity & Map", icon: Activity },
+  { id: "skin-map", label: "Cebu Skin Condition Map", icon: MapPin },
+];
 
 const stats = [
   {
@@ -106,143 +120,299 @@ const activityColors: Record<string, string> = {
 
 export default function AdminDashboardPage() {
   const [hoveredDistrict, setHoveredDistrict] = useState<string | null>(null);
+  const [selectedFeature, setSelectedFeature] = useState<string>("overview");
+  const [showMenu, setShowMenu] = useState(false);
 
   return (
     <div className="space-y-6">
-      {/* Page Title */}
-      <div>
-        <h1 className="text-2xl font-display font-bold text-gray-900">Dashboard</h1>
-        <p className="text-sm text-gray-400 mt-0.5">Overview of your DERMAI platform activity</p>
+      {/* Page Title + Feature Menu */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-display font-bold text-gray-900">Dashboard</h1>
+          <p className="text-sm text-gray-400 mt-0.5">Overview of your DERMAI platform activity</p>
+        </div>
+
+        {/* Dropdown Menu */}
+        <div className="relative">
+          <button
+            onClick={() => setShowMenu(!showMenu)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:border-gray-300 text-sm font-semibold text-gray-700 transition-all"
+          >
+            {dashboardFeatures.find((f) => f.id === selectedFeature)?.label || "Select Feature"}
+            <ChevronDown className={cn("w-4 h-4 transition-transform", showMenu && "rotate-180")} />
+          </button>
+
+          {showMenu && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="absolute right-0 top-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg z-50 min-w-[280px] overflow-hidden"
+            >
+              {dashboardFeatures.map((feature) => {
+                const Icon = feature.icon;
+                const isSelected = selectedFeature === feature.id;
+                return (
+                  <button
+                    key={feature.id}
+                    onClick={() => {
+                      setSelectedFeature(feature.id);
+                      setShowMenu(false);
+                    }}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-4 py-3 text-left border-b border-gray-100 last:border-b-0 transition-colors",
+                      isSelected
+                        ? "bg-magenta-50 text-magenta-600"
+                        : "text-gray-700 hover:bg-gray-50"
+                    )}
+                  >
+                    <Icon className={cn("w-4 h-4", isSelected ? "text-magenta-600" : "text-gray-400")} />
+                    <div>
+                      <p className="font-medium text-sm">{feature.label}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {feature.id === "overview"
+                          ? "Key metrics and stats"
+                          : feature.id === "analytics"
+                          ? "Charts and trends"
+                          : feature.id === "activity"
+                          ? "Recent activity and Cebu map"
+                          : "Geographic skin condition heatmap"}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </motion.div>
+          )}
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, i) => {
-          const Icon = stat.icon;
-          return (
+      {/* Conditional Content Rendering */}
+      {selectedFeature === "overview" && (
+        <>
+          {/* Stats */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {stats.map((stat, i) => {
+              const Icon = stat.icon;
+              return (
+                <motion.div
+                  key={stat.label}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="bg-white rounded-2xl p-5 border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all"
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <div className={`w-10 h-10 rounded-xl ${stat.color} flex items-center justify-center`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span
+                      className={`text-xs font-semibold flex items-center gap-0.5 px-2 py-1 rounded-full ${
+                        stat.trend === "up"
+                          ? "text-emerald-600 bg-emerald-50"
+                          : "text-amber-600 bg-amber-50"
+                      }`}
+                    >
+                      {stat.trend === "up" ? (
+                        <ArrowUpRight className="w-3 h-3" />
+                      ) : (
+                        <ArrowDownRight className="w-3 h-3" />
+                      )}
+                      {stat.change}
+                    </span>
+                  </div>
+                  <p className="text-2xl font-display font-bold text-gray-900">{stat.value}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">{stat.label}</p>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Charts Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Bar Chart */}
             <motion.div
-              key={stat.label}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="bg-white rounded-2xl p-5 border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all"
+              transition={{ delay: 0.15 }}
+              className="bg-white rounded-2xl p-6 border border-gray-100"
             >
-              <div className="flex items-center justify-between mb-4">
-                <div className={`w-10 h-10 rounded-xl ${stat.color} flex items-center justify-center`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <span
-                  className={`text-xs font-semibold flex items-center gap-0.5 px-2 py-1 rounded-full ${
-                    stat.trend === "up"
-                      ? "text-emerald-600 bg-emerald-50"
-                      : "text-amber-600 bg-amber-50"
-                  }`}
-                >
-                  {stat.trend === "up" ? (
-                    <ArrowUpRight className="w-3 h-3" />
-                  ) : (
-                    <ArrowDownRight className="w-3 h-3" />
-                  )}
-                  {stat.change}
-                </span>
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-display font-bold text-gray-900">
+                  Top 5 Detected Conditions
+                </h3>
+                <span className="text-xs text-gray-400">This month</span>
               </div>
-              <p className="text-2xl font-display font-bold text-gray-900">{stat.value}</p>
-              <p className="text-xs text-gray-400 mt-0.5">{stat.label}</p>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={topConditions}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#9ca3af" }} />
+                    <YAxis tick={{ fontSize: 12, fill: "#9ca3af" }} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 12,
+                        border: "1px solid #f3f4f6",
+                        fontSize: 12,
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                      }}
+                    />
+                    <Bar dataKey="count" fill="#A0195A" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </motion.div>
-          );
-        })}
-      </div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Bar Chart */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="bg-white rounded-2xl p-6 border border-gray-100"
-        >
-          <div className="flex items-center justify-between mb-5">
-            <h3 className="font-display font-bold text-gray-900">
-              Top 5 Detected Conditions
-            </h3>
-            <span className="text-xs text-gray-400">This month</span>
+            {/* Line Chart */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="bg-white rounded-2xl p-6 border border-gray-100"
+            >
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-display font-bold text-gray-900">
+                  Analysis Trends
+                </h3>
+                <div className="flex gap-1">
+                  {["Weekly", "Monthly"].map((tab, i) => (
+                    <button
+                      key={tab}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                        i === 0
+                          ? "bg-magenta-50 text-magenta-600"
+                          : "text-gray-400 hover:bg-gray-50"
+                      }`}
+                    >
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={trendData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+                    <XAxis dataKey="week" tick={{ fontSize: 12, fill: "#9ca3af" }} />
+                    <YAxis tick={{ fontSize: 12, fill: "#9ca3af" }} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 12,
+                        border: "1px solid #f3f4f6",
+                        fontSize: 12,
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="analyses"
+                      stroke="#A0195A"
+                      strokeWidth={2.5}
+                      dot={{ fill: "#A0195A", r: 4, strokeWidth: 2, stroke: "#fff" }}
+                      activeDot={{ r: 6, fill: "#A0195A" }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </motion.div>
           </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={topConditions}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#9ca3af" }} />
-                <YAxis tick={{ fontSize: 12, fill: "#9ca3af" }} />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 12,
-                    border: "1px solid #f3f4f6",
-                    fontSize: 12,
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
-                  }}
-                />
-                <Bar dataKey="count" fill="#A0195A" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
+        </>
+      )}
 
-        {/* Line Chart */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white rounded-2xl p-6 border border-gray-100"
-        >
-          <div className="flex items-center justify-between mb-5">
-            <h3 className="font-display font-bold text-gray-900">
-              Analysis Trends
-            </h3>
-            <div className="flex gap-1">
-              {["Weekly", "Monthly"].map((tab, i) => (
-                <button
-                  key={tab}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                    i === 0
-                      ? "bg-magenta-50 text-magenta-600"
-                      : "text-gray-400 hover:bg-gray-50"
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={trendData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                <XAxis dataKey="week" tick={{ fontSize: 12, fill: "#9ca3af" }} />
-                <YAxis tick={{ fontSize: 12, fill: "#9ca3af" }} />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 12,
-                    border: "1px solid #f3f4f6",
-                    fontSize: 12,
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="analyses"
-                  stroke="#A0195A"
-                  strokeWidth={2.5}
-                  dot={{ fill: "#A0195A", r: 4, strokeWidth: 2, stroke: "#fff" }}
-                  activeDot={{ r: 6, fill: "#A0195A" }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-      </div>
+      {selectedFeature === "analytics" && (
+        <>
+          {/* Charts Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Bar Chart */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+              className="bg-white rounded-2xl p-6 border border-gray-100"
+            >
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-display font-bold text-gray-900">
+                  Top 5 Detected Conditions
+                </h3>
+                <span className="text-xs text-gray-400">This month</span>
+              </div>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={topConditions}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#9ca3af" }} />
+                    <YAxis tick={{ fontSize: 12, fill: "#9ca3af" }} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 12,
+                        border: "1px solid #f3f4f6",
+                        fontSize: 12,
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                      }}
+                    />
+                    <Bar dataKey="count" fill="#A0195A" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </motion.div>
 
-      {/* Cebu Map + Activity Log Row */}
+            {/* Line Chart */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="bg-white rounded-2xl p-6 border border-gray-100"
+            >
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-display font-bold text-gray-900">
+                  Analysis Trends
+                </h3>
+                <div className="flex gap-1">
+                  {["Weekly", "Monthly"].map((tab, i) => (
+                    <button
+                      key={tab}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                        i === 0
+                          ? "bg-magenta-50 text-magenta-600"
+                          : "text-gray-400 hover:bg-gray-50"
+                      }`}
+                    >
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={trendData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+                    <XAxis dataKey="week" tick={{ fontSize: 12, fill: "#9ca3af" }} />
+                    <YAxis tick={{ fontSize: 12, fill: "#9ca3af" }} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 12,
+                        border: "1px solid #f3f4f6",
+                        fontSize: 12,
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="analyses"
+                      stroke="#A0195A"
+                      strokeWidth={2.5}
+                      dot={{ fill: "#A0195A", r: 4, strokeWidth: 2, stroke: "#fff" }}
+                      activeDot={{ r: 6, fill: "#A0195A" }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </motion.div>
+          </div>
+        </>
+      )}
+
+      {selectedFeature === "activity" && (
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Cebu Analysis Map */}
         <motion.div
@@ -412,6 +582,13 @@ export default function AdminDashboardPage() {
           </div>
         </motion.div>
       </div>
+      )}
+
+      {selectedFeature === "skin-map" && (
+        <div>
+          <CebuSkinConditionMap />
+        </div>
+      )}
     </div>
   );
 }

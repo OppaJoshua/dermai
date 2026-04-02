@@ -1,63 +1,227 @@
-import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { motion } from "framer-motion";
 
-const reportTypes = [
+type ReportType =
+  | "Skin Analysis Report"
+  | "Clinic Verification Report"
+  | "User Activity Log"
+  | "Appointment Report";
+
+type AppointmentRecord = {
+  id: string;
+  clinicId: number;
+  clinicName: string;
+  consultationType: "online" | "face-to-face";
+  date: string;
+  time: string;
+  notes: string;
+  status: "pending" | "accepted" | "scheduled" | "rejected";
+  meetingLink?: string;
+  clinicNote?: string;
+  createdAt: string;
+};
+
+type Row = Record<string, string | number>;
+
+type GeneratedReport = {
+  title: string;
+  rows: Row[];
+  columns: string[];
+  filename: string;
+};
+
+const reportTypes: ReportType[] = [
   "Skin Analysis Report",
-  "Condition Frequency Report",
-  "Clinic Records Report",
-  "User Activity Report",
+  "Clinic Verification Report",
+  "User Activity Log",
+  "Appointment Report",
 ];
 
-const sampleData = [
-  { id: 1, date: "Jan 15, 2025", type: "Skin Analysis", user: "Maria Santos", result: "Tinea Versicolor", confidence: "87%" },
-  { id: 2, date: "Jan 14, 2025", type: "Skin Analysis", user: "Juan Cruz", result: "Acne Vulgaris", confidence: "72%" },
-  { id: 3, date: "Jan 13, 2025", type: "Skin Analysis", user: "Ana Reyes", result: "Eczema", confidence: "65%" },
-  { id: 4, date: "Jan 12, 2025", type: "Skin Analysis", user: "Pedro Garcia", result: "Melasma", confidence: "91%" },
-  { id: 5, date: "Jan 11, 2025", type: "Skin Analysis", user: "Liza Tan", result: "Scabies", confidence: "78%" },
-  { id: 6, date: "Jan 10, 2025", type: "Skin Analysis", user: "Carlo Sy", result: "Tinea Versicolor", confidence: "83%" },
+const sampleSkinAnalyses = [
+  { id: 1, date: "2026-03-25", user: "Maria Santos", condition: "Tinea Versicolor", category: "Fungal", confidence: 87, severity: "Mild" },
+  { id: 2, date: "2026-03-24", user: "Juan Cruz", condition: "Acne Vulgaris", category: "Inflammatory", confidence: 72, severity: "Moderate" },
+  { id: 3, date: "2026-03-23", user: "Ana Reyes", condition: "Melasma", category: "Pigmentation", confidence: 65, severity: "Mild" },
+  { id: 4, date: "2026-03-22", user: "Pedro Garcia", condition: "Contact Dermatitis", category: "Dermatitis", confidence: 79, severity: "Moderate" },
 ];
+
+const sampleClinicVerification = [
+  { clinic: "Cebu Skin Institute", district: "Cebu City", status: "Verified", reviewedBy: "Admin", reviewedDate: "2026-03-20" },
+  { clinic: "SkinMD Dermatology Center", district: "Mandaue City", status: "Verified", reviewedBy: "Admin", reviewedDate: "2026-03-21" },
+  { clinic: "Island Skin Care Center", district: "Lapu-Lapu City", status: "Pending", reviewedBy: "-", reviewedDate: "-" },
+  { clinic: "Cebu Dermatology Associates", district: "Cebu City", status: "Rejected", reviewedBy: "Admin", reviewedDate: "2026-03-19" },
+];
+
+function parseDate(value: string): Date | null {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function isWithinRange(dateValue: string, fromDate: string, toDate: string): boolean {
+  const value = parseDate(dateValue);
+  if (!value) return false;
+
+  const from = fromDate ? parseDate(fromDate) : null;
+  const to = toDate ? parseDate(toDate) : null;
+
+  if (from && value < from) return false;
+  if (to && value > to) return false;
+  return true;
+}
+
+function downloadCsv(filename: string, rows: Row[]) {
+  if (rows.length === 0) return;
+
+  const headers = Object.keys(rows[0]);
+  const escapeCell = (v: string | number) => {
+    const cell = String(v ?? "");
+    if (cell.includes(",") || cell.includes("\n") || cell.includes('"')) {
+      return `"${cell.replace(/"/g, '""')}"`;
+    }
+    return cell;
+  };
+
+  const csv = [
+    headers.join(","),
+    ...rows.map((row) => headers.map((h) => escapeCell(row[h] ?? "")).join(",")),
+  ].join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function AdminReportsPage() {
-  const [selectedReport, setSelectedReport] = useState(reportTypes[0]);
+  const [selectedReport, setSelectedReport] = useState<ReportType>(reportTypes[0]);
   const [generated, setGenerated] = useState(false);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+
+  const appointments = useMemo<AppointmentRecord[]>(() => {
+    try {
+      const raw = localStorage.getItem("dermai_appointments");
+      return raw ? (JSON.parse(raw) as AppointmentRecord[]) : [];
+    } catch {
+      return [];
+    }
+  }, [generated]);
+
+  const report = useMemo<GeneratedReport>(() => {
+    if (selectedReport === "Skin Analysis Report") {
+      const filtered = sampleSkinAnalyses.filter((r) => isWithinRange(r.date, fromDate, toDate));
+      const rows: Row[] = filtered.map((r) => ({
+        Date: r.date,
+        User: r.user,
+        Condition: r.condition,
+        Category: r.category,
+        Confidence: `${r.confidence}%`,
+        Severity: r.severity,
+      }));
+      return {
+        title: selectedReport,
+        rows,
+        columns: ["Date", "User", "Condition", "Category", "Confidence", "Severity"],
+        filename: "skin-analysis-report.csv",
+      };
+    }
+
+    if (selectedReport === "Clinic Verification Report") {
+      const rows: Row[] = sampleClinicVerification.map((r) => ({
+        Clinic: r.clinic,
+        District: r.district,
+        Status: r.status,
+        "Reviewed By": r.reviewedBy,
+        "Reviewed Date": r.reviewedDate,
+      }));
+      return {
+        title: selectedReport,
+        rows,
+        columns: ["Clinic", "District", "Status", "Reviewed By", "Reviewed Date"],
+        filename: "clinic-verification-report.csv",
+      };
+    }
+
+    if (selectedReport === "User Activity Log") {
+      const activityRows: Row[] = appointments
+        .filter((a) => isWithinRange(a.createdAt, fromDate, toDate))
+        .map((a) => ({
+          Date: a.createdAt.slice(0, 10),
+          Activity: `Appointment ${a.status}`,
+          Clinic: a.clinicName,
+          Type: a.consultationType === "online" ? "Online" : "Face-to-Face",
+          Note: a.clinicNote || "-",
+        }));
+      return {
+        title: selectedReport,
+        rows: activityRows,
+        columns: ["Date", "Activity", "Clinic", "Type", "Note"],
+        filename: "user-activity-log.csv",
+      };
+    }
+
+    const appointmentRows: Row[] = appointments
+      .filter((a) => isWithinRange(a.createdAt, fromDate, toDate))
+      .map((a) => ({
+        Date: a.date,
+        Time: a.time,
+        Clinic: a.clinicName,
+        Type: a.consultationType === "online" ? "Online" : "Face-to-Face",
+        Status: a.status,
+        "Meeting Link": a.meetingLink || "-",
+      }));
+
+    return {
+      title: selectedReport,
+      rows: appointmentRows,
+      columns: ["Date", "Time", "Clinic", "Type", "Status", "Meeting Link"],
+      filename: "appointment-report.csv",
+    };
+  }, [selectedReport, appointments, fromDate, toDate]);
+
+  const totalAppointments = appointments.length;
+  const acceptedCount = appointments.filter((a) => a.status === "accepted" || a.status === "scheduled").length;
+  const pendingCount = appointments.filter((a) => a.status === "pending").length;
+  const rejectionRate = totalAppointments
+    ? `${Math.round((appointments.filter((a) => a.status === "rejected").length / totalAppointments) * 100)}%`
+    : "0%";
 
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-display font-bold text-gray-900">
-          Reports
-        </h1>
+        <h1 className="text-2xl font-display font-bold text-gray-900">Reports</h1>
         <p className="text-sm text-gray-400 mt-0.5">Generate and export platform reports</p>
       </div>
 
-      {/* Summary Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        {[
-          { label: "Total Scans", value: "12,847" },
-          { label: "Unique Users", value: "3,291" },
-          { label: "Avg Confidence", value: "79.3%" },
-          { label: "DOH Referrals", value: "5" },
-        ].map((stat) => (
-          <div key={stat.label} className="bg-white rounded-2xl p-4 border border-gray-100">
-            <p className="text-xl font-display font-bold text-gray-900">{stat.value}</p>
-            <p className="text-xs text-gray-400">{stat.label}</p>
-          </div>
-        ))}
+        <div className="bg-white rounded-2xl p-4 border border-gray-100">
+          <p className="text-xl font-display font-bold text-gray-900">{totalAppointments}</p>
+          <p className="text-xs text-gray-400">Appointment Requests</p>
+        </div>
+        <div className="bg-white rounded-2xl p-4 border border-gray-100">
+          <p className="text-xl font-display font-bold text-green-700">{acceptedCount}</p>
+          <p className="text-xs text-gray-400">Scheduled Requests</p>
+        </div>
+        <div className="bg-white rounded-2xl p-4 border border-gray-100">
+          <p className="text-xl font-display font-bold text-amber-700">{pendingCount}</p>
+          <p className="text-xs text-gray-400">Pending Requests</p>
+        </div>
+        <div className="bg-white rounded-2xl p-4 border border-gray-100">
+          <p className="text-xl font-display font-bold text-red-700">{rejectionRate}</p>
+          <p className="text-xs text-gray-400">Rejection Rate</p>
+        </div>
       </div>
 
-      {/* Controls */}
       <div className="bg-white rounded-2xl border border-gray-100 p-6 mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-          {/* Report Type */}
           <div>
-            <label className="block text-xs font-semibold text-gray-400 mb-1.5">
-              Report Type
-            </label>
+            <label className="block text-xs font-semibold text-gray-400 mb-1.5">Report Type</label>
             <select
               value={selectedReport}
-              onChange={(e) => setSelectedReport(e.target.value)}
+              onChange={(e) => setSelectedReport(e.target.value as ReportType)}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 outline-none focus:border-magenta-500 appearance-none bg-white"
             >
               {reportTypes.map((r) => (
@@ -66,24 +230,22 @@ export default function AdminReportsPage() {
             </select>
           </div>
 
-          {/* Date From */}
           <div>
-            <label className="block text-xs font-semibold text-gray-400 mb-1.5">
-              From
-            </label>
+            <label className="block text-xs font-semibold text-gray-400 mb-1.5">From</label>
             <input
               type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 outline-none focus:border-magenta-500"
             />
           </div>
 
-          {/* Date To */}
           <div>
-            <label className="block text-xs font-semibold text-gray-400 mb-1.5">
-              To
-            </label>
+            <label className="block text-xs font-semibold text-gray-400 mb-1.5">To</label>
             <input
               type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 outline-none focus:border-magenta-500"
             />
           </div>
@@ -97,7 +259,6 @@ export default function AdminReportsPage() {
         </button>
       </div>
 
-      {/* Results */}
       {generated && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -105,68 +266,48 @@ export default function AdminReportsPage() {
           className="bg-white rounded-2xl border border-gray-100 overflow-hidden"
         >
           <div className="flex items-center justify-between p-6 border-b border-gray-100">
-            <h3 className="font-display font-bold text-gray-900">
-              {selectedReport}
-            </h3>
-            <div className="flex gap-2">
-              <button className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 transition-colors">
-                <Download className="w-3.5 h-3.5" /> Export PDF
-              </button>
-              <button className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-green-50 text-green-600 text-xs font-semibold hover:bg-green-100 transition-colors">
-                <Download className="w-3.5 h-3.5" /> Export Excel
-              </button>
-            </div>
+            <h3 className="font-display font-bold text-gray-900">{report.title}</h3>
+            <button
+              onClick={() => downloadCsv(report.filename, report.rows)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-green-50 text-green-600 text-xs font-semibold hover:bg-green-100 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-gray-100">
-                  <th className="text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-6 py-3">#</th>
-                  <th className="text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-6 py-3">Date</th>
-                  <th className="text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-6 py-3">User</th>
-                  <th className="text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-6 py-3">Result</th>
-                  <th className="text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-6 py-3">Confidence</th>
+                  {report.columns.map((column) => (
+                    <th
+                      key={column}
+                      className="text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-6 py-3"
+                    >
+                      {column}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {sampleData.map((row) => (
-                  <tr key={row.id} className="border-t border-gray-50 hover:bg-gray-50/50">
-                    <td className="px-6 py-3 text-sm text-gray-400">{row.id}</td>
-                    <td className="px-6 py-3 text-sm text-gray-500">{row.date}</td>
-                    <td className="px-6 py-3 text-sm text-gray-900 font-medium">{row.user}</td>
-                    <td className="px-6 py-3 text-sm text-gray-900">{row.result}</td>
-                    <td className="px-6 py-3">
-                      <span className="font-mono-accent font-semibold text-sm text-magenta-500">
-                        {row.confidence}
-                      </span>
+                {report.rows.length === 0 && (
+                  <tr>
+                    <td colSpan={report.columns.length} className="px-6 py-6 text-sm text-gray-400 text-center">
+                      No rows found for the selected date range.
                     </td>
+                  </tr>
+                )}
+                {report.rows.map((row, idx) => (
+                  <tr key={idx} className="border-t border-gray-50 hover:bg-gray-50/50">
+                    {report.columns.map((column) => (
+                      <td key={column} className="px-6 py-3 text-sm text-gray-700">
+                        {String(row[column] ?? "-")}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-
-          {/* Pagination */}
-          <div className="flex items-center justify-between p-4 border-t border-gray-100">
-            <p className="text-xs text-gray-400">
-              Showing 1-6 of 247 results
-            </p>
-            <div className="flex gap-1">
-              {[1, 2, 3, "...", 42].map((page, i) => (
-                <button
-                  key={i}
-                  className={cn(
-                    "w-8 h-8 rounded-lg text-xs font-medium transition-colors",
-                    page === 1
-                      ? "bg-magenta-500 text-white"
-                      : "bg-gray-50 text-gray-600 hover:bg-gray-100"
-                  )}
-                >
-                  {page}
-                </button>
-              ))}
-            </div>
           </div>
         </motion.div>
       )}

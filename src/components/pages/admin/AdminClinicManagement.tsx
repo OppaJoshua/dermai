@@ -3,7 +3,29 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CheckCircle2, XCircle, Eye } from "lucide-react";
 
-const clinicApplications = [
+type ClinicStatus = "pending" | "verified" | "rejected";
+
+type ClinicApplication = {
+  id: number;
+  name: string;
+  location: string;
+  dateApplied: string;
+  status: ClinicStatus;
+  doctor: string;
+  prcLicense: string;
+  phone: string;
+  rejectionReason?: string;
+};
+
+type AdminNotification = {
+  id: string;
+  type: "clinic-approved" | "clinic-rejected";
+  clinicName: string;
+  message: string;
+  timestamp: string;
+};
+
+const initialClinicApplications: ClinicApplication[] = [
   {
     id: 1,
     name: "Cebu Skin Institute",
@@ -65,15 +87,89 @@ const statusBadge: Record<string, string> = {
 };
 
 export default function AdminClinicManagement() {
+  const [applications, setApplications] = useState<ClinicApplication[]>(() => {
+    try {
+      const saved = localStorage.getItem("dermai_clinic_applications");
+      return saved ? (JSON.parse(saved) as ClinicApplication[]) : initialClinicApplications;
+    } catch {
+      return initialClinicApplications;
+    }
+  });
   const [activeTab, setActiveTab] = useState<StatusType>("all");
   const [reviewModal, setReviewModal] = useState<number | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  const filtered = clinicApplications.filter(
+  const persistApplications = (next: ClinicApplication[]) => {
+    setApplications(next);
+    localStorage.setItem("dermai_clinic_applications", JSON.stringify(next));
+  };
+
+  const pushNotification = (n: Omit<AdminNotification, "id" | "timestamp">) => {
+    const notification: AdminNotification = {
+      id: `notif-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      ...n,
+    };
+
+    try {
+      const existing = localStorage.getItem("dermai_admin_notifications");
+      const parsed = existing ? (JSON.parse(existing) as AdminNotification[]) : [];
+      localStorage.setItem("dermai_admin_notifications", JSON.stringify([notification, ...parsed]));
+    } catch {
+      localStorage.setItem("dermai_admin_notifications", JSON.stringify([notification]));
+    }
+  };
+
+  const approveClinic = (id: number) => {
+    const target = applications.find((a) => a.id === id);
+    if (!target) return;
+
+    const next = applications.map((app) =>
+      app.id === id
+        ? {
+            ...app,
+            status: "verified" as ClinicStatus,
+            rejectionReason: "",
+          }
+        : app
+    );
+
+    persistApplications(next);
+    pushNotification({
+      type: "clinic-approved",
+      clinicName: target.name,
+      message: `${target.name} has been approved and marked as verified.`,
+    });
+  };
+
+  const rejectClinic = (id: number) => {
+    const target = applications.find((a) => a.id === id);
+    if (!target) return;
+
+    const reason = rejectReason.trim();
+    const next = applications.map((app) =>
+      app.id === id
+        ? {
+            ...app,
+            status: "rejected" as ClinicStatus,
+            rejectionReason: reason || "Incomplete or invalid requirements.",
+          }
+        : app
+    );
+
+    persistApplications(next);
+    pushNotification({
+      type: "clinic-rejected",
+      clinicName: target.name,
+      message: `${target.name} has been rejected.${reason ? ` Reason: ${reason}` : ""}`,
+    });
+  };
+
+  const filtered = applications.filter(
     (c) => activeTab === "all" || c.status === activeTab
   );
 
-  const modalClinic = clinicApplications.find((c) => c.id === reviewModal);
+  const modalClinic = applications.find((c) => c.id === reviewModal);
 
   return (
     <div>
@@ -129,17 +225,29 @@ export default function AdminClinicManagement() {
                   <td className="px-6 py-4">
                     <div className="flex gap-2">
                       <button
-                        onClick={() => setReviewModal(clinic.id)}
+                        onClick={() => {
+                          setReviewModal(clinic.id);
+                          setRejectReason(clinic.rejectionReason || "");
+                        }}
                         className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-magenta-50 text-magenta-600 text-xs font-medium hover:bg-magenta-100 transition-colors"
                       >
                         <Eye className="w-3 h-3" /> Review
                       </button>
                       {clinic.status === "pending" && (
                         <>
-                          <button className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-50 text-green-600 text-xs font-medium hover:bg-green-100 transition-colors">
+                          <button
+                            onClick={() => approveClinic(clinic.id)}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-50 text-green-600 text-xs font-medium hover:bg-green-100 transition-colors"
+                          >
                             <CheckCircle2 className="w-3 h-3" /> Approve
                           </button>
-                          <button className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-medium hover:bg-red-100 transition-colors">
+                          <button
+                            onClick={() => {
+                              setReviewModal(clinic.id);
+                              setRejectReason("");
+                            }}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-medium hover:bg-red-100 transition-colors"
+                          >
                             <XCircle className="w-3 h-3" /> Reject
                           </button>
                         </>
@@ -243,13 +351,19 @@ export default function AdminClinicManagement() {
               {modalClinic.status === "pending" && (
                 <div className="flex gap-3">
                   <button
-                    onClick={() => setReviewModal(null)}
+                    onClick={() => {
+                      approveClinic(modalClinic.id);
+                      setReviewModal(null);
+                    }}
                     className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold text-sm hover:bg-green-600 transition-colors active:scale-[0.96]"
                   >
                     Approve Clinic
                   </button>
                   <button
-                    onClick={() => setReviewModal(null)}
+                    onClick={() => {
+                      rejectClinic(modalClinic.id);
+                      setReviewModal(null);
+                    }}
                     className="flex-1 py-3 rounded-full bg-red-500 text-white font-semibold text-sm hover:bg-red-600 transition-colors active:scale-[0.96]"
                   >
                     Reject Clinic
@@ -258,12 +372,19 @@ export default function AdminClinicManagement() {
               )}
 
               {modalClinic.status !== "pending" && (
-                <button
-                  onClick={() => setReviewModal(null)}
-                  className="w-full py-3 rounded-full bg-magenta-500 text-white font-semibold text-sm hover:bg-magenta-600 transition-colors"
-                >
-                  Close
-                </button>
+                <div className="space-y-3">
+                  {modalClinic.status === "rejected" && (
+                    <div className="bg-red-50 border border-red-100 rounded-xl px-4 py-3 text-xs text-red-700">
+                      <strong>Reason:</strong> {modalClinic.rejectionReason || "No reason provided."}
+                    </div>
+                  )}
+                  <button
+                    onClick={() => setReviewModal(null)}
+                    className="w-full py-3 rounded-full bg-magenta-500 text-white font-semibold text-sm hover:bg-magenta-600 transition-colors"
+                  >
+                    Close
+                  </button>
+                </div>
               )}
             </motion.div>
           </motion.div>

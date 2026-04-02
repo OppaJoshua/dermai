@@ -7,8 +7,19 @@ import {
   CheckCircle2,
   Building2,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
+
+type ClinicApplication = {
+  id: number;
+  name: string;
+  location: string;
+  dateApplied: string;
+  status: "pending" | "verified" | "rejected";
+  doctor: string;
+  prcLicense: string;
+  phone: string;
+  rejectionReason?: string;
+};
 
 const specializations = [
   "General Dermatology",
@@ -24,11 +35,11 @@ export default function ClinicRegisterPage() {
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-magenta-50 pt-8 pb-16 flex items-center justify-center">
+      <div className="min-h-screen bg-magenta-50 pt-8 pb-16 flex items-center justify-center px-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="bg-white rounded-[20px] shadow-[0_4px_24px_rgba(160,25,90,0.08)] p-10 text-center max-w-md mx-4"
+          className="w-full max-w-md bg-white rounded-[24px] shadow-[0_12px_48px_rgba(160,25,90,0.12)] p-8 text-center border border-magenta-100"
         >
           <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-5">
             <CheckCircle2 className="w-8 h-8 text-green-500" />
@@ -58,37 +69,90 @@ export default function ClinicRegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-magenta-50 pt-8 pb-16">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6">
+    <div className="min-h-screen bg-magenta-50 flex items-center justify-center px-4 py-12 sm:py-16">
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-magenta-100/60 blur-3xl" />
+        <div className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-magenta-200/50 blur-3xl" />
+      </div>
+
+      <div className="max-w-2xl w-full mx-auto">
         <Link
-          to="/for-clinics"
-          className="inline-flex items-center gap-1 text-sm text-magenta-500 font-medium mb-6 hover:text-magenta-600"
+          to="/register"
+          className="inline-flex items-center gap-1 text-sm text-magenta-500 font-medium mb-4 hover:text-magenta-600"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to For Clinics
+          <ArrowLeft className="w-4 h-4" /> Back to Register
         </Link>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-[20px] shadow-[0_4px_24px_rgba(160,25,90,0.08)] p-6 sm:p-8"
+          className="bg-white rounded-[24px] shadow-[0_12px_48px_rgba(160,25,90,0.12)] border border-magenta-100 p-6 sm:p-8"
         >
+          <div className="flex items-center justify-center mb-5">
+            <img
+              src="/images/logo.png"
+              alt="DERMAI logo"
+              className="h-12 w-auto object-contain"
+            />
+          </div>
+
           <div className="flex items-center gap-3 mb-6">
             <div className="w-12 h-12 rounded-2xl bg-magenta-100 flex items-center justify-center">
               <Building2 className="w-6 h-6 text-magenta-500" />
             </div>
             <div>
               <h1 className="text-xl font-display font-bold text-magenta-900">
-                Register Your Clinic
+                Clinic Verification Form
               </h1>
-              <p className="text-xs text-magenta-400">
-                Fill in the details below to get your clinic listed
+              <p className="text-xs text-magenta-500">
+                This is the same and only application form needed for clinic verification.
               </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-magenta-50 border border-magenta-100 p-4 mb-6">
+            <p className="text-sm font-semibold text-magenta-900 mb-3">How to get verified</p>
+            <div className="space-y-2 text-xs text-magenta-700">
+              <p><span className="font-bold text-magenta-900">Step 1:</span> Complete this clinic form with accurate details.</p>
+              <p><span className="font-bold text-magenta-900">Step 2:</span> Upload required documents (Business Permit and PRC License).</p>
+              <p><span className="font-bold text-magenta-900">Step 3:</span> Submit for admin review (3-5 business days).</p>
+              <p><span className="font-bold text-magenta-900">Step 4:</span> Receive approval email and appear as verified clinic.</p>
             </div>
           </div>
 
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              const newApplication: ClinicApplication = {
+                id: Date.now(),
+                name: String(formData.get("clinicName") || "New Clinic Application"),
+                location: String(formData.get("address") || "Cebu"),
+                dateApplied: new Date().toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                }),
+                status: "pending",
+                doctor: String(formData.get("doctor") || "Not provided"),
+                prcLicense: String(formData.get("prcLicense") || "Not provided"),
+                phone: String(formData.get("contact") || "Not provided"),
+              };
+
+              try {
+                const existing = localStorage.getItem("dermai_clinic_applications");
+                const parsed = existing ? (JSON.parse(existing) as ClinicApplication[]) : [];
+                localStorage.setItem(
+                  "dermai_clinic_applications",
+                  JSON.stringify([newApplication, ...parsed])
+                );
+              } catch {
+                localStorage.setItem(
+                  "dermai_clinic_applications",
+                  JSON.stringify([newApplication])
+                );
+              }
+
               setSubmitted(true);
             }}
             className="space-y-5"
@@ -99,6 +163,7 @@ export default function ClinicRegisterPage() {
                 Clinic Name *
               </label>
               <input
+                name="clinicName"
                 type="text"
                 required
                 placeholder="e.g., Cebu Skin Care Center"
@@ -112,6 +177,7 @@ export default function ClinicRegisterPage() {
                 Complete Address in Cebu *
               </label>
               <input
+                name="address"
                 type="text"
                 required
                 placeholder="e.g., 123 Mango Ave, Cebu City"
@@ -125,6 +191,7 @@ export default function ClinicRegisterPage() {
                 Contact Number *
               </label>
               <input
+                name="contact"
                 type="tel"
                 required
                 placeholder="(032) 234-5678"
@@ -180,6 +247,7 @@ export default function ClinicRegisterPage() {
                 Doctor in Charge (Full Name) *
               </label>
               <input
+                name="doctor"
                 type="text"
                 required
                 placeholder="Dr. Maria Santos"
@@ -193,6 +261,7 @@ export default function ClinicRegisterPage() {
                 PRC License Number *
               </label>
               <input
+                name="prcLicense"
                 type="text"
                 required
                 placeholder="Enter PRC license number"

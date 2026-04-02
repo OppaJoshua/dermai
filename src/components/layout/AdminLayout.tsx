@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
 import {
-  Brain,
   LayoutDashboard,
   Users,
   Building2,
   BarChart3,
   Bell,
+  CreditCard,
+  ScanSearch,
   LogOut,
   Search,
   Menu,
@@ -22,6 +23,8 @@ const sidebarLinks = [
   { label: "Dashboard", path: "/admin", icon: LayoutDashboard },
   { label: "User Management", path: "/admin/users", icon: Users },
   { label: "Clinic Management", path: "/admin/clinics", icon: Building2 },
+  { label: "Subscription Management", path: "/admin/subscriptions", icon: CreditCard },
+  { label: "AI Skin Analysis", path: "/admin/ai-analyses", icon: ScanSearch },
   { label: "Reports", path: "/admin/reports", icon: BarChart3 },
   { label: "Notifications", path: "/admin/notifications", icon: Bell },
 ];
@@ -53,12 +56,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       >
         {/* Logo */}
         <div className="flex items-center gap-2.5 px-6 h-16 border-b border-gray-100 shrink-0">
-          <div className="w-8 h-8 rounded-xl bg-magenta-500 flex items-center justify-center">
-            <Brain className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-lg font-display font-bold text-gray-900">
-            Derm<span className="text-magenta-500">AI</span>
-          </span>
+          <img
+            src="/images/logo.png"
+            alt="DERMAI logo"
+            className="h-9 w-auto object-contain"
+          />
           <span className="text-[10px] px-2 py-0.5 rounded-full bg-magenta-50 text-magenta-600 font-semibold ml-0.5">
             Admin
           </span>

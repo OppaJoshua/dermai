@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Brain, Facebook, Instagram, Twitter } from "lucide-react";
+import { Facebook, Instagram, Twitter } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -8,13 +8,12 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           {/* Brand */}
           <div className="md:col-span-1">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
-                <Brain className="w-5 h-5 text-magenta-100" />
-              </div>
-              <span className="text-xl font-display font-bold">
-                Derm<span className="text-magenta-100">AI</span>
-              </span>
+            <div className="flex items-center mb-4">
+              <img
+                src="/images/logo.png"
+                alt="DERMAI logo"
+                className="h-10 w-auto object-contain"
+              />
             </div>
             <p className="text-magenta-200 text-sm leading-relaxed">
               AI-powered skin condition analysis and dermatology clinic finder for Cebu City residents.

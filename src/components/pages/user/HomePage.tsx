@@ -57,22 +57,21 @@ export default function HomePage() {
                 variants={fadeUp}
                 className="text-white/80 text-sm font-semibold tracking-wider mb-4"
               >
-                AI-Assisted
+                AI-Analysis
               </motion.p>
               <motion.h1
                 variants={fadeUp}
                 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-display font-extrabold text-white leading-[1.1] mb-5"
               >
-                Skin Assessment
-                <span className="block">For Cebu Residents</span>
+                Looking for Derma Clinics for your skin in Cebu?
               </motion.h1>
               <motion.p
                 variants={fadeUp}
                 className="text-white/80 text-base max-w-sm mb-8 leading-relaxed"
               >
-                Looking for a skin clinic in Cebu? Easily find nearby
-                dermatology clinics and connect with trusted professionals in
-                your area.
+                Find trusted dermatology clinics and government-funded facilities
+                 offering free or low-cost skin care near you, compare your options,
+                  and connect with the right specialist for your needs.
               </motion.p>
 
               {/* Search Bar */}
@@ -131,7 +130,7 @@ export default function HomePage() {
               {
                 icon: Brain,
                 title: "Get AI Analysis",
-                desc: "Receive detailed AI-powered assessment with condition identification and care tips.",
+                desc: "Get an initial AI screening with a confidence guide and practical care tips. For proper diagnosis, we strongly encourage visiting a dermatology clinic in Cebu.",
                 link: "/scan",
                 color: "bg-magenta-400",
               },
@@ -214,7 +213,7 @@ export default function HomePage() {
                 step: "02",
                 icon: Stethoscope,
                 title: "Get AI Analysis",
-                desc: "Our AI analyzes your image and provides a preliminary assessment with confidence score and severity level.",
+                desc: "Our AI gives a preliminary assessment with a confidence estimate. It is not a final diagnosis, so we encourage you to consult a dermatology clinic in Cebu.",
               },
               {
                 step: "03",

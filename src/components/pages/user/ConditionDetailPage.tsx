@@ -24,6 +24,43 @@ export default function ConditionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const condition = skinConditions.find((c) => c.id === id);
 
+  const conditionExampleImages: Record<string, string[]> = {
+    "tinea-versicolor": [
+      "https://source.unsplash.com/1200x800/?skin,patches,back",
+      "https://source.unsplash.com/1200x800/?skin,discoloration",
+      "https://source.unsplash.com/1200x800/?dermatology,skin,spots",
+    ],
+    "acne-vulgaris": [
+      "https://source.unsplash.com/1200x800/?acne,face,skin",
+      "https://source.unsplash.com/1200x800/?pimples,skin,face",
+      "https://source.unsplash.com/1200x800/?dermatology,acne",
+    ],
+    eczema: [
+      "https://source.unsplash.com/1200x800/?eczema,skin,hand",
+      "https://source.unsplash.com/1200x800/?dry,skin,rash",
+      "https://source.unsplash.com/1200x800/?inflamed,skin",
+    ],
+    melasma: [
+      "https://source.unsplash.com/1200x800/?melasma,face,skin",
+      "https://source.unsplash.com/1200x800/?pigmentation,face,skin",
+      "https://source.unsplash.com/1200x800/?brown,spots,skin",
+    ],
+    scabies: [
+      "https://source.unsplash.com/1200x800/?itchy,skin,rash",
+      "https://source.unsplash.com/1200x800/?skin,irritation,arm",
+      "https://source.unsplash.com/1200x800/?rash,closeup,skin",
+    ],
+    impetigo: [
+      "https://source.unsplash.com/1200x800/?skin,infection,face",
+      "https://source.unsplash.com/1200x800/?dermatology,skin,lesion",
+      "https://source.unsplash.com/1200x800/?skin,crust,rash",
+    ],
+  };
+
+  const exampleImages = condition
+    ? conditionExampleImages[condition.id] || [condition.image, condition.image, condition.image]
+    : [];
+
   if (!condition) {
     return (
       <div className="min-h-screen bg-magenta-50 pt-8 pb-16 flex items-center justify-center">
@@ -71,6 +108,30 @@ export default function ConditionDetailPage() {
             <p className="text-magenta-400 text-sm">{condition.filipinoName}</p>
           </div>
 
+          {/* Hero Image */}
+          <div className="p-6 sm:p-8 border-b border-magenta-100">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display font-bold text-magenta-900 text-lg">
+                Example Skin Photo
+              </h2>
+              <span className="text-xs font-semibold text-magenta-500 bg-magenta-50 px-3 py-1 rounded-full">
+                Reference only
+              </span>
+            </div>
+            <div className="relative overflow-hidden rounded-2xl border border-magenta-100 bg-magenta-50">
+              <img
+                src={exampleImages[0] || condition.image}
+                alt={`${condition.name} reference photo`}
+                className="w-full h-64 sm:h-80 object-cover"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/50 to-transparent p-4">
+                <p className="text-white text-sm font-semibold">
+                  Visual example of how this condition may appear on skin.
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Image Gallery */}
           <div className="p-6 sm:p-8 border-b border-magenta-100">
             <h2 className="font-display font-bold text-magenta-900 text-lg mb-4">
@@ -81,10 +142,10 @@ export default function ConditionDetailPage() {
                 { label: "Mild", color: "bg-green-500" },
                 { label: "Moderate", color: "bg-amber-500" },
                 { label: "Severe", color: "bg-red-500" },
-              ].map((item) => (
+              ].map((item, index) => (
                 <div key={item.label} className="relative rounded-xl overflow-hidden">
                   <img
-                    src={condition.image}
+                    src={exampleImages[index] || condition.image}
                     alt={`${condition.name} - ${item.label}`}
                     className="w-full h-32 sm:h-40 object-cover"
                   />
